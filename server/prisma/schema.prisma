@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Admin (administrative panel access) ─────────────────────────────────────
+model Admin {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique @db.VarChar(255)
+  password  String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("admins")
+}
+
+// ─── User (student registration / REST API auth) ──────────────────────────────
+// Based on the example user model from prisma-example/schema/user.prisma
+model User {
+  id        Int        @id @default(autoincrement())
+  email     String     @unique @db.VarChar(200)
+  name      String?    @db.Text
+  password  String     @db.Text
+  createdAt DateTime   @default(now()) @map("created_at")
+
+  orders    OrderPay[]
+
+  @@map("users")
+}
+
+// ─── Course ───────────────────────────────────────────────────────────────────
+model Course {
+  id          Int        @id @default(autoincrement())
+  title       String     @db.VarChar(30)
+  description String?    @db.VarChar(100)
+  duration    Int
+  price       Decimal    @db.Decimal(10, 2)
+  startDate   String     @map("start_date") @db.VarChar(10)
+  endDate     String     @map("end_date") @db.VarChar(10)
+  cover       String?    @db.VarChar(255)
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  lessons     Lesson[]
+  orders      OrderPay[]
+
+  @@map("courses")
+}
+
+// ─── Lesson ───────────────────────────────────────────────────────────────────
+model Lesson {
+  id        Int      @id @default(autoincrement())
+  courseId  Int      @map("course_id")
+  title     String   @db.VarChar(50)
+  content   String   @db.Text
+  videoUrl  String?  @map("video_url") @db.VarChar(500)
+  duration  Int
+  position  Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@map("lessons")
+}
+
+// ─── OrderPay (enrollment + payment tracking) ─────────────────────────────────
+// Based on example orderPay model from prisma-example/schema/orderPay.prisma
+// Replaces the previous Enrollment + Student models
+model OrderPay {
+  id            Int         @id @default(autoincrement())
+  userId        Int         @map("user_id")
+  courseId      Int         @map("course_id")
+  paymentStatus StatusPay   @default(pending) @map("payment_status")
+  enrolledAt    DateTime    @default(now()) @map("enrolled_at")
+
+  user          User        @relation(fields: [userId], references: [id])
+  course        Course      @relation(fields: [courseId], references: [id])
+  certificate   Certificate?
+
+  @@map("order_pays")
+}
+
+enum StatusPay {
+  pending
+  success
+  failed
+}
+
+// ─── Certificate ──────────────────────────────────────────────────────────────
+model Certificate {
+  id                Int      @id @default(autoincrement())
+  orderId           Int      @unique @map("order_id")
+  certificateNumber String   @unique @map("certificate_number") @db.VarChar(12)
+  issuedAt          DateTime @default(now()) @map("issued_at")
+
+  order             OrderPay @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@map("certificates")
+}

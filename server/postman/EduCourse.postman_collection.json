@@ -1,0 +1,831 @@
+{
+  "info": {
+    "_postman_id": "educ-2025-api-collection",
+    "name": "EduCourse API",
+    "description": "REST API платформы EduCourse.\n\nБазовый URL: http://localhost:8000/school-api\n\n**Admin API** — управление курсами, уроками, студентами (требует admin token)\n**User API** — регистрация, авторизация, покупка курсов (требует user token)\n\nТестовые данные:\n- Admin: admin@edu.com / course2025\n- User: ivan@student.com / Test#123",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",    "value": "http://localhost:8000/school-api", "type": "string" },
+    { "key": "adminToken", "value": "", "type": "string" },
+    { "key": "userToken",  "value": "", "type": "string" },
+    { "key": "courseId",   "value": "1", "type": "string" },
+    { "key": "lessonId",   "value": "1", "type": "string" },
+    { "key": "studentId",  "value": "1", "type": "string" },
+    { "key": "orderId",    "value": "1", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Admin — Auth",
+      "item": [
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const r = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Token present', () => pm.expect(r.token).to.be.a('string'));",
+                  "if (r.token) {",
+                  "  pm.collectionVariables.set('adminToken', r.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@edu.com\",\n  \"password\": \"course2025\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "login"]
+            },
+            "description": "Авторизация администратора. Возвращает JWT токен (24 ч). Токен автоматически сохраняется в переменную adminToken."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin — Courses",
+      "item": [
+        {
+          "name": "Get Courses (page 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
+                  "pm.test('Has meta', () => pm.expect(r.meta).to.have.keys(['current_page', 'last_page', 'per_page', 'total']));",
+                  "if (r.data.length > 0) {",
+                  "  pm.collectionVariables.set('courseId', String(r.data[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/courses?page=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "courses"],
+              "query": [{ "key": "page", "value": "1" }]
+            },
+            "description": "Список курсов (5/стр). Ответ: { data[], meta: { current_page, last_page, per_page, total } }.\nПервый курс автоматически сохраняется в courseId."
+          }
+        },
+        {
+          "name": "Create Course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test('Course has id', () => pm.expect(r.id).to.be.a('number'));",
+                  "pm.collectionVariables.set('courseId', String(r.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title",       "value": "Введение в React",   "type": "text" },
+                { "key": "description", "value": "Курс для начинающих разработчиков", "type": "text" },
+                { "key": "duration",    "value": "8",                   "type": "text" },
+                { "key": "price",       "value": "1500.00",             "type": "text" },
+                { "key": "start_date",  "value": "01-09-2026",          "type": "text" },
+                { "key": "end_date",    "value": "30-11-2026",          "type": "text" },
+                { "key": "cover",       "src": [],                      "type": "file", "description": "JPG, макс. 2 МБ" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/courses",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "courses"]
+            },
+            "description": "Создание курса. multipart/form-data. cover — JPG, обязателен.\nОграничения: title ≤30, description ≤100, duration 1-10, price ≥100.00, даты в формате дд-мм-гггг.\nСозданный courseId автоматически сохраняется."
+          }
+        },
+        {
+          "name": "Get Course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Has lessons array', () => pm.expect(r.lessons).to.be.an('array'));",
+                  "if (r.lessons && r.lessons.length > 0) {",
+                  "  pm.collectionVariables.set('lessonId', String(r.lessons[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/courses/{{courseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "courses", "{{courseId}}"]
+            },
+            "description": "Курс со встроенным массивом lessons[]. Первый урок автоматически сохраняется в lessonId."
+          }
+        },
+        {
+          "name": "Update Course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Title updated', () => pm.expect(r.title).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "_method",     "value": "PUT",              "type": "text" },
+                { "key": "title",       "value": "Обновлённый React курс", "type": "text" },
+                { "key": "description", "value": "Обновлённое описание",   "type": "text" },
+                { "key": "duration",    "value": "6",                "type": "text" },
+                { "key": "price",       "value": "2000.00",          "type": "text" },
+                { "key": "start_date",  "value": "01-10-2026",       "type": "text" },
+                { "key": "end_date",    "value": "30-12-2026",       "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/courses/{{courseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "courses", "{{courseId}}"]
+            },
+            "description": "Обновление курса через POST + _method=PUT (FormData). Поле cover необязательно — без него старая обложка сохраняется."
+          }
+        },
+        {
+          "name": "Delete Course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 422', () => {",
+                  "  pm.expect([200, 422]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 422) {",
+                  "  const r = pm.response.json();",
+                  "  pm.test('Cannot delete — has students', () => pm.expect(r.message).to.be.a('string'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/courses/{{courseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "courses", "{{courseId}}"]
+            },
+            "description": "Удаление курса. 422 если есть записанные пользователи."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin — Lessons",
+      "item": [
+        {
+          "name": "Get Lessons for Course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Array response', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/courses/{{courseId}}/lessons",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "courses", "{{courseId}}", "lessons"]
+            },
+            "description": "Список уроков курса. Ответ — массив объектов урока."
+          }
+        },
+        {
+          "name": "Create Lesson",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.test('Lesson has id', () => pm.expect(r.id).to.be.a('number'));",
+                  "pm.collectionVariables.set('lessonId', String(r.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Компоненты React\",\n  \"content\": \"Подробное описание компонентов и их использования\",\n  \"video_url\": \"https://super-tube.cc/video/v123456\",\n  \"duration\": 2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/courses/{{courseId}}/lessons",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "courses", "{{courseId}}", "lessons"]
+            },
+            "description": "Создание урока. Макс. 5 уроков на курс.\nОграничения: title ≤50, duration 1-4, video_url формат https://super-tube.cc/video/vNNNNNN (необязателен)."
+          }
+        },
+        {
+          "name": "Get Lesson",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Has title', () => pm.expect(r.title).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/lessons/{{lessonId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "lessons", "{{lessonId}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Lesson",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Title updated', () => pm.expect(r.title).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Хуки React\",\n  \"content\": \"useState, useEffect и другие хуки\",\n  \"video_url\": \"https://super-tube.cc/video/v654321\",\n  \"duration\": 3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/lessons/{{lessonId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "lessons", "{{lessonId}}"]
+            }
+          }
+        },
+        {
+          "name": "Delete Lesson",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 422', () => {",
+                  "  pm.expect([200, 422]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/lessons/{{lessonId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "lessons", "{{lessonId}}"]
+            },
+            "description": "Удаление урока. 422 если есть активные записи студентов на курс."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin — Students & Orders",
+      "item": [
+        {
+          "name": "Get Enrollments (all)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
+                  "if (r.data.length > 0) {",
+                  "  pm.collectionVariables.set('studentId', String(r.data[0].student_id));",
+                  "  pm.collectionVariables.set('orderId', String(r.data[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/enrollments",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "enrollments"]
+            },
+            "description": "Все записи студентов. Первый studentId и orderId автоматически сохраняются."
+          }
+        },
+        {
+          "name": "Get Enrollments (by course)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has data array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/enrollments?course_id={{courseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "enrollments"],
+              "query": [{ "key": "course_id", "value": "{{courseId}}" }]
+            },
+            "description": "Записи студентов с фильтром по курсу."
+          }
+        },
+        {
+          "name": "Get Student Certificate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 404', () => {",
+                  "  pm.expect([200, 404]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const r = pm.response.json();",
+                  "  pm.test('Has certificate_number', () => pm.expect(r.certificate_number).to.be.a('string'));",
+                  "  pm.test('Certificate starts with EDUC25', () => pm.expect(r.certificate_number).to.match(/^EDUC25/));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/admin/students/{{studentId}}/certificate",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "students", "{{studentId}}", "certificate"]
+            },
+            "description": "Сертификат студента. Требует хотя бы одну запись со статусом 'success'. Генерирует сертификат при первом запросе.\nФормат номера: EDUC25XXXXX1 (12 символов)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "User — Auth",
+      "item": [
+        {
+          "name": "User Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 or 422', () => {",
+                  "  pm.expect([201, 422]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('Success true', () => pm.expect(pm.response.json().success).to.be.true);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newstudent@example.com\",\n  \"password\": \"Test#123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/registr",
+              "host": ["{{baseUrl}}"],
+              "path": ["registr"]
+            },
+            "description": "Регистрация пользователя. 201 { success: true }.\nПароль: мин. 3 символа, обязательны заглавная (A-Z), строчная (a-z), цифра, спецсимвол (_#!%)."
+          }
+        },
+        {
+          "name": "User Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Token present', () => pm.expect(r.token).to.be.a('string'));",
+                  "if (r.token) {",
+                  "  pm.collectionVariables.set('userToken', r.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ivan@student.com\",\n  \"password\": \"Test#123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth"]
+            },
+            "description": "Авторизация пользователя. Возвращает JWT токен (24 ч). Токен автоматически сохраняется в userToken."
+          }
+        }
+      ]
+    },
+    {
+      "name": "User — Courses",
+      "item": [
+        {
+          "name": "Get Courses (user, page 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
+                  "pm.test('Has pagination', () => pm.expect(r.pagination).to.have.keys(['total', 'current', 'per_page']));",
+                  "pm.test('pagination.total = total pages', () => pm.expect(r.pagination.total).to.be.a('number'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/courses?page=1",
+              "host": ["{{baseUrl}}"],
+              "path": ["courses"],
+              "query": [{ "key": "page", "value": "1" }]
+            },
+            "description": "Список курсов (5/стр). Поля: id, name, description, hours, img, start_date, end_date, price.\npagination.total = количество страниц (не записей!)."
+          }
+        },
+        {
+          "name": "Get Course Lessons (user)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
+                  "pm.test('Lessons have name field', () => {",
+                  "  if (r.data.length > 0) pm.expect(r.data[0].name).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/courses/{{courseId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}"]
+            },
+            "description": "Уроки курса для студента. Возвращает только уроки: { data: [{ id, name, description, video_link, hours }] }.\nМетаданные курса НЕ возвращаются."
+          }
+        },
+        {
+          "name": "Buy Course",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 422', () => {",
+                  "  pm.expect([200, 422]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const r = pm.response.json();",
+                  "  pm.test('Has pay_url', () => pm.expect(r.pay_url).to.be.a('string'));",
+                  "  const url = new URL(r.pay_url);",
+                  "  const orderId = url.searchParams.get('order_id');",
+                  "  if (orderId) pm.collectionVariables.set('orderId', orderId);",
+                  "  pm.test('pay_url has order_id', () => pm.expect(orderId).to.not.be.null);",
+                  "  pm.test('pay_url has amount', () => pm.expect(url.searchParams.get('amount')).to.not.be.null);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/courses/{{courseId}}/buy",
+              "host": ["{{baseUrl}}"],
+              "path": ["courses", "{{courseId}}", "buy"]
+            },
+            "description": "Запись на курс. Возвращает { pay_url }. Из URL нужно взять order_id и amount.\n422 если курс начался или студент уже записан. orderId автоматически сохраняется."
+          }
+        }
+      ]
+    },
+    {
+      "name": "User — Orders",
+      "item": [
+        {
+          "name": "Get My Orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
+                  "if (r.data.length > 0) {",
+                  "  const o = r.data[0];",
+                  "  pm.test('Order has payment_status', () => pm.expect(['pending','success','failed']).to.include(o.payment_status));",
+                  "  pm.test('Order has course', () => pm.expect(o.course).to.be.an('object'));",
+                  "  pm.collectionVariables.set('orderId', String(o.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "description": "Мои заказы. Статусы: pending, success, failed. Первый orderId автоматически сохраняется."
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 404 or 418', () => {",
+                  "  pm.expect([200, 404, 418]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 418) {",
+                  "  pm.test('Was payed', () => pm.expect(pm.response.json().status).to.equal('was payed'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{orderId}}"]
+            },
+            "description": "Отмена записи. 200 { status: 'success' } при успехе.\n418 { status: 'was payed' } если статус уже success."
+          }
+        }
+      ]
+    },
+    {
+      "name": "User — Payment & Certificate",
+      "item": [
+        {
+          "name": "Payment Webhook (success)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": {{orderId}},\n  \"status\": \"success\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payment-webhook",
+              "host": ["{{baseUrl}}"],
+              "path": ["payment-webhook"]
+            },
+            "description": "Webhook платёжной системы. Авторизация не требуется.\nstatus: 'success' | 'failed'. Ответ всегда 204 (нет тела).\nОбновляет заказ pending → success/failed."
+          }
+        },
+        {
+          "name": "Payment Webhook (failed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": {{orderId}},\n  \"status\": \"failed\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/payment-webhook",
+              "host": ["{{baseUrl}}"],
+              "path": ["payment-webhook"]
+            },
+            "description": "Webhook с результатом 'failed'."
+          }
+        },
+        {
+          "name": "Check Certificate (valid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status success', () => pm.expect(pm.response.json().status).to.equal('success'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sertikate_number\": \"EDUC25000011\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/check-sertificate",
+              "host": ["{{baseUrl}}"],
+              "path": ["check-sertificate"]
+            },
+            "description": "Проверка сертификата. Авторизация не требуется.\nНомер заканчивается на '1' → { status: 'success' }\nНомер заканчивается на '2' → { status: 'failed' }"
+          }
+        },
+        {
+          "name": "Check Certificate (invalid)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status failed', () => pm.expect(pm.response.json().status).to.equal('failed'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sertikate_number\": \"EDUC25000012\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/check-sertificate",
+              "host": ["{{baseUrl}}"],
+              "path": ["check-sertificate"]
+            },
+            "description": "Проверка недействительного сертификата (оканчивается на '2')."
+          }
+        }
+      ]
+    }
+  ]
+}
