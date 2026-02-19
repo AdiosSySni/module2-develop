@@ -151,6 +151,10 @@ async function paymentWebhook(req, res, next) {
       })
     }
 
+    if (status === 'success') {
+      return res.json({ orderId: parseInt(orderId), status: 'success' })
+    }
+
     res.status(204).end()
   } catch (err) {
     next(err)

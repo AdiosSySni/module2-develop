@@ -40,8 +40,8 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Content-Type",  "value": "application/json" },
-              { "key": "Accept",        "value": "application/json" }
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
@@ -73,6 +73,7 @@
                   "const r = pm.response.json();",
                   "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
                   "pm.test('Has meta', () => pm.expect(r.meta).to.have.keys(['current_page', 'last_page', 'per_page', 'total']));",
+                  "pm.test('meta.total is number of records', () => pm.expect(r.meta.total).to.be.a('number'));",
                   "if (r.data.length > 0) {",
                   "  pm.collectionVariables.set('courseId', String(r.data[0].id));",
                   "}"
@@ -92,7 +93,7 @@
               "path": ["admin", "courses"],
               "query": [{ "key": "page", "value": "1" }]
             },
-            "description": "Список курсов (5/стр). Ответ: { data[], meta: { current_page, last_page, per_page, total } }.\nПервый курс автоматически сохраняется в courseId."
+            "description": "Список курсов (5/стр). Ответ: { data[], meta: { current_page, last_page, per_page, total } }.\nmeta.total = общее кол-во записей (не страниц).\nПервый courseId автоматически сохраняется."
           }
         },
         {
@@ -106,6 +107,8 @@
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "const r = pm.response.json();",
                   "pm.test('Course has id', () => pm.expect(r.id).to.be.a('number'));",
+                  "pm.test('Course has title', () => pm.expect(r.title).to.be.a('string'));",
+                  "pm.test('Course has price', () => pm.expect(r.price).to.be.a('string'));",
                   "pm.collectionVariables.set('courseId', String(r.id));"
                 ]
               }
@@ -117,13 +120,13 @@
             "body": {
               "mode": "formdata",
               "formdata": [
-                { "key": "title",       "value": "Введение в React",   "type": "text" },
-                { "key": "description", "value": "Курс для начинающих разработчиков", "type": "text" },
-                { "key": "duration",    "value": "8",                   "type": "text" },
-                { "key": "price",       "value": "1500.00",             "type": "text" },
-                { "key": "start_date",  "value": "01-09-2026",          "type": "text" },
-                { "key": "end_date",    "value": "30-11-2026",          "type": "text" },
-                { "key": "cover",       "src": [],                      "type": "file", "description": "JPG, макс. 2 МБ" }
+                { "key": "title",       "value": "Введение в React",                    "type": "text" },
+                { "key": "description", "value": "Курс для начинающих разработчиков",   "type": "text" },
+                { "key": "duration",    "value": "8",                                   "type": "text" },
+                { "key": "price",       "value": "1500.00",                             "type": "text" },
+                { "key": "start_date",  "value": "01-09-2026",                          "type": "text" },
+                { "key": "end_date",    "value": "30-11-2026",                          "type": "text" },
+                { "key": "cover",       "src": [],                                      "type": "file", "description": "JPG, макс. 2 МБ" }
               ]
             },
             "url": {
@@ -131,7 +134,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "courses"]
             },
-            "description": "Создание курса. multipart/form-data. cover — JPG, обязателен.\nОграничения: title ≤30, description ≤100, duration 1-10, price ≥100.00, даты в формате дд-мм-гггг.\nСозданный courseId автоматически сохраняется."
+            "description": "Создание курса. multipart/form-data. cover (JPG) — обязателен при создании.\nОграничения: title ≤30 симв., description ≤100 симв., duration 1–10, price ≥100.00 (формат N.NN), даты в формате дд-мм-гггг.\nСозданный courseId автоматически сохраняется."
           }
         },
         {
@@ -145,6 +148,8 @@
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.test('Has lessons array', () => pm.expect(r.lessons).to.be.an('array'));",
+                  "pm.test('Has title', () => pm.expect(r.title).to.be.a('string'));",
+                  "pm.test('Has price', () => pm.expect(r.price).to.be.a('string'));",
                   "if (r.lessons && r.lessons.length > 0) {",
                   "  pm.collectionVariables.set('lessonId', String(r.lessons[0].id));",
                   "}"
@@ -163,7 +168,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "courses", "{{courseId}}"]
             },
-            "description": "Курс со встроенным массивом lessons[]. Первый урок автоматически сохраняется в lessonId."
+            "description": "Курс со встроенным массивом lessons[]. Первый lessonId автоматически сохраняется."
           }
         },
         {
@@ -176,7 +181,8 @@
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
-                  "pm.test('Title updated', () => pm.expect(r.title).to.be.a('string'));"
+                  "pm.test('Title updated', () => pm.expect(r.title).to.be.a('string'));",
+                  "pm.test('Has id', () => pm.expect(r.id).to.be.a('number'));"
                 ]
               }
             }
@@ -187,13 +193,13 @@
             "body": {
               "mode": "formdata",
               "formdata": [
-                { "key": "_method",     "value": "PUT",              "type": "text" },
+                { "key": "_method",     "value": "PUT",                    "type": "text" },
                 { "key": "title",       "value": "Обновлённый React курс", "type": "text" },
                 { "key": "description", "value": "Обновлённое описание",   "type": "text" },
-                { "key": "duration",    "value": "6",                "type": "text" },
-                { "key": "price",       "value": "2000.00",          "type": "text" },
-                { "key": "start_date",  "value": "01-10-2026",       "type": "text" },
-                { "key": "end_date",    "value": "30-12-2026",       "type": "text" }
+                { "key": "duration",    "value": "6",                      "type": "text" },
+                { "key": "price",       "value": "2000.00",                "type": "text" },
+                { "key": "start_date",  "value": "01-10-2026",             "type": "text" },
+                { "key": "end_date",    "value": "30-12-2026",             "type": "text" }
               ]
             },
             "url": {
@@ -201,7 +207,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "courses", "{{courseId}}"]
             },
-            "description": "Обновление курса через POST + _method=PUT (FormData). Поле cover необязательно — без него старая обложка сохраняется."
+            "description": "Обновление курса через POST + _method=PUT (FormData, чтобы поддерживать загрузку файла). Поле cover необязательно — без него старая обложка сохраняется."
           }
         },
         {
@@ -212,12 +218,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 or 422', () => {",
-                  "  pm.expect([200, 422]).to.include(pm.response.code);",
+                  "pm.test('Status 200 or 404 or 422', () => {",
+                  "  pm.expect([200, 404, 422]).to.include(pm.response.code);",
                   "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Has message', () => pm.expect(pm.response.json().message).to.be.a('string'));",
+                  "}",
                   "if (pm.response.code === 422) {",
-                  "  const r = pm.response.json();",
-                  "  pm.test('Cannot delete — has students', () => pm.expect(r.message).to.be.a('string'));",
+                  "  pm.test('Cannot delete — has students', () => pm.expect(pm.response.json().message).to.be.a('string'));",
                   "}"
                 ]
               }
@@ -234,7 +242,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "courses", "{{courseId}}"]
             },
-            "description": "Удаление курса. 422 если есть записанные пользователи."
+            "description": "Удаление курса.\n200 { message: 'Курс удалён' } — при успехе.\n422 — если есть записанные студенты на курс.\n404 — курс не найден."
           }
         }
       ]
@@ -251,7 +259,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Array response', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                  "const r = pm.response.json();",
+                  "pm.test('Array response', () => pm.expect(r).to.be.an('array'));",
+                  "if (r.length > 0) {",
+                  "  pm.test('Lesson has title', () => pm.expect(r[0].title).to.be.a('string'));",
+                  "  pm.test('Lesson has position', () => pm.expect(r[0].position).to.be.a('number'));",
+                  "  pm.collectionVariables.set('lessonId', String(r[0].id));",
+                  "}"
                 ]
               }
             }
@@ -267,7 +281,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "courses", "{{courseId}}", "lessons"]
             },
-            "description": "Список уроков курса. Ответ — массив объектов урока."
+            "description": "Список уроков курса (массив). Упорядочены по полю position. Первый lessonId автоматически сохраняется."
           }
         },
         {
@@ -281,6 +295,8 @@
                   "pm.test('Status 201', () => pm.response.to.have.status(201));",
                   "const r = pm.response.json();",
                   "pm.test('Lesson has id', () => pm.expect(r.id).to.be.a('number'));",
+                  "pm.test('Lesson has course_id', () => pm.expect(r.course_id).to.be.a('number'));",
+                  "pm.test('Lesson has position', () => pm.expect(r.position).to.be.a('number'));",
                   "pm.collectionVariables.set('lessonId', String(r.id));"
                 ]
               }
@@ -303,7 +319,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "courses", "{{courseId}}", "lessons"]
             },
-            "description": "Создание урока. Макс. 5 уроков на курс.\nОграничения: title ≤50, duration 1-4, video_url формат https://super-tube.cc/video/vNNNNNN (необязателен)."
+            "description": "Создание урока. Макс. 5 уроков на курс (422 при превышении).\nОграничения: title ≤50 симв., content — обязателен, duration 1–4 ч., video_url формат https://super-tube.cc/video/vNNNNNN (необязателен).\nСозданный lessonId автоматически сохраняется."
           }
         },
         {
@@ -316,7 +332,9 @@
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
-                  "pm.test('Has title', () => pm.expect(r.title).to.be.a('string'));"
+                  "pm.test('Has title', () => pm.expect(r.title).to.be.a('string'));",
+                  "pm.test('Has course_id', () => pm.expect(r.course_id).to.be.a('number'));",
+                  "pm.test('Has duration', () => pm.expect(r.duration).to.be.a('number'));"
                 ]
               }
             }
@@ -331,7 +349,8 @@
               "raw": "{{baseUrl}}/admin/lessons/{{lessonId}}",
               "host": ["{{baseUrl}}"],
               "path": ["admin", "lessons", "{{lessonId}}"]
-            }
+            },
+            "description": "Получение одного урока по id."
           }
         },
         {
@@ -344,7 +363,8 @@
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
-                  "pm.test('Title updated', () => pm.expect(r.title).to.be.a('string'));"
+                  "pm.test('Title updated', () => pm.expect(r.title).to.be.a('string'));",
+                  "pm.test('Has id', () => pm.expect(r.id).to.be.a('number'));"
                 ]
               }
             }
@@ -365,7 +385,8 @@
               "raw": "{{baseUrl}}/admin/lessons/{{lessonId}}",
               "host": ["{{baseUrl}}"],
               "path": ["admin", "lessons", "{{lessonId}}"]
-            }
+            },
+            "description": "Обновление урока. Все поля (кроме video_url) обязательны."
           }
         },
         {
@@ -376,9 +397,15 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 200 or 422', () => {",
-                  "  pm.expect([200, 422]).to.include(pm.response.code);",
-                  "});"
+                  "pm.test('Status 200 or 404 or 422', () => {",
+                  "  pm.expect([200, 404, 422]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Has message', () => pm.expect(pm.response.json().message).to.be.a('string'));",
+                  "}",
+                  "if (pm.response.code === 422) {",
+                  "  pm.test('Cannot delete — active orders', () => pm.expect(pm.response.json().message).to.be.a('string'));",
+                  "}"
                 ]
               }
             }
@@ -394,7 +421,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "lessons", "{{lessonId}}"]
             },
-            "description": "Удаление урока. 422 если есть активные записи студентов на курс."
+            "description": "Удаление урока.\n200 { message: 'Урок удалён' } — при успехе.\n422 — если на курс есть активные записи студентов.\n404 — урок не найден."
           }
         }
       ]
@@ -414,8 +441,13 @@
                   "const r = pm.response.json();",
                   "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
                   "if (r.data.length > 0) {",
-                  "  pm.collectionVariables.set('studentId', String(r.data[0].student_id));",
-                  "  pm.collectionVariables.set('orderId', String(r.data[0].id));",
+                  "  const o = r.data[0];",
+                  "  pm.test('Order has student_id', () => pm.expect(o.student_id).to.be.a('number'));",
+                  "  pm.test('Order has payment_status', () => pm.expect(['pending','success','failed']).to.include(o.payment_status));",
+                  "  pm.test('Order has student object', () => pm.expect(o.student).to.be.an('object'));",
+                  "  pm.test('Order has course object', () => pm.expect(o.course).to.be.an('object'));",
+                  "  pm.collectionVariables.set('studentId', String(o.student_id));",
+                  "  pm.collectionVariables.set('orderId', String(o.id));",
                   "}"
                 ]
               }
@@ -432,7 +464,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "orders"]
             },
-            "description": "Все заказы студентов. Первый studentId и orderId автоматически сохраняются."
+            "description": "Все заказы студентов (без пагинации). Первые studentId и orderId автоматически сохраняются."
           }
         },
         {
@@ -461,7 +493,7 @@
               "path": ["admin", "orders"],
               "query": [{ "key": "course_id", "value": "{{courseId}}" }]
             },
-            "description": "Заказы студентов с фильтром по курсу."
+            "description": "Заказы студентов с фильтром по конкретному курсу."
           }
         },
         {
@@ -479,6 +511,10 @@
                   "  const r = pm.response.json();",
                   "  pm.test('Has certificate_number', () => pm.expect(r.certificate_number).to.be.a('string'));",
                   "  pm.test('Certificate starts with EDUC25', () => pm.expect(r.certificate_number).to.match(/^EDUC25/));",
+                  "  pm.test('Certificate ends with 1', () => pm.expect(r.certificate_number).to.match(/1$/));",
+                  "  pm.test('Has student object', () => pm.expect(r.student).to.be.an('object'));",
+                  "  pm.test('Has course object', () => pm.expect(r.course).to.be.an('object'));",
+                  "  pm.test('Has issued_at', () => pm.expect(r.issued_at).to.be.a('string'));",
                   "}"
                 ]
               }
@@ -495,7 +531,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "students", "{{studentId}}", "certificate"]
             },
-            "description": "Сертификат студента. Требует хотя бы одну запись со статусом 'success'. Генерирует сертификат при первом запросе.\nФормат номера: EDUC25XXXXX1 (12 символов)."
+            "description": "Сертификат студента (по ID студента). Требует хотя бы одну запись со статусом 'success'. Генерирует сертификат при первом запросе, при повторном возвращает тот же.\n200 { student, course, issued_at, certificate_number }\n404 — студент не найден или нет оплаченных курсов."
           }
         }
       ]
@@ -516,6 +552,9 @@
                   "});",
                   "if (pm.response.code === 201) {",
                   "  pm.test('Success true', () => pm.expect(pm.response.json().success).to.be.true);",
+                  "}",
+                  "if (pm.response.code === 422) {",
+                  "  pm.test('Has errors object', () => pm.expect(pm.response.json().errors).to.be.an('object'));",
                   "}"
                 ]
               }
@@ -537,7 +576,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["registr"]
             },
-            "description": "Регистрация пользователя. 201 { success: true }.\nПароль: мин. 3 символа, обязательны заглавная (A-Z), строчная (a-z), цифра, спецсимвол (_#!%)."
+            "description": "Регистрация пользователя. 201 { success: true }.\nВалидация пароля: мин. 3 символа, обязательны заглавная (A-Z), строчная (a-z), цифра (0-9), спецсимвол (_#!%).\n422 { message, errors } — при ошибке валидации."
           }
         },
         {
@@ -595,7 +634,13 @@
                   "const r = pm.response.json();",
                   "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
                   "pm.test('Has pagination', () => pm.expect(r.pagination).to.have.keys(['total', 'current', 'per_page']));",
-                  "pm.test('pagination.total = total pages', () => pm.expect(r.pagination.total).to.be.a('number'));"
+                  "pm.test('pagination.total = total pages', () => pm.expect(r.pagination.total).to.be.a('number'));",
+                  "if (r.data.length > 0) {",
+                  "  const c = r.data[0];",
+                  "  pm.test('Course has name field', () => pm.expect(c.name).to.be.a('string'));",
+                  "  pm.test('Course has price field', () => pm.expect(c.price).to.be.a('string'));",
+                  "  pm.collectionVariables.set('courseId', String(c.id));",
+                  "}"
                 ]
               }
             }
@@ -612,7 +657,7 @@
               "path": ["courses"],
               "query": [{ "key": "page", "value": "1" }]
             },
-            "description": "Список курсов (5/стр). Поля: id, name, description, hours, img, start_date, end_date, price.\npagination.total = количество страниц (не записей!)."
+            "description": "Список курсов для студента (5/стр). Поля: id, name, description, hours, img, start_date, end_date, price.\n⚠ pagination.total = кол-во СТРАНИЦ (не записей!) — отличается от admin API."
           }
         },
         {
@@ -626,9 +671,11 @@
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
-                  "pm.test('Lessons have name field', () => {",
-                  "  if (r.data.length > 0) pm.expect(r.data[0].name).to.be.a('string');",
-                  "});"
+                  "if (r.data.length > 0) {",
+                  "  pm.test('Lesson has name field (not title)', () => pm.expect(r.data[0].name).to.be.a('string'));",
+                  "  pm.test('Lesson has video_link field', () => pm.expect(r.data[0]).to.have.property('video_link'));",
+                  "  pm.test('Lesson has hours field', () => pm.expect(r.data[0].hours).to.be.a('number'));",
+                  "}"
                 ]
               }
             }
@@ -644,7 +691,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["courses", "{{courseId}}"]
             },
-            "description": "Уроки курса для студента. Возвращает только уроки: { data: [{ id, name, description, video_link, hours }] }.\nМетаданные курса НЕ возвращаются."
+            "description": "Уроки курса для студента. ⚠ Возвращает ТОЛЬКО уроки: { data: [{ id, name, description, video_link, hours }] }.\nМетаданные самого курса (title, price и т.д.) НЕ возвращаются."
           }
         },
         {
@@ -663,9 +710,13 @@
                   "  pm.test('Has pay_url', () => pm.expect(r.pay_url).to.be.a('string'));",
                   "  const url = new URL(r.pay_url);",
                   "  const orderId = url.searchParams.get('order_id');",
+                  "  const amount = url.searchParams.get('amount');",
+                  "  pm.test('pay_url has order_id param', () => pm.expect(orderId).to.not.be.null);",
+                  "  pm.test('pay_url has amount param', () => pm.expect(amount).to.not.be.null);",
                   "  if (orderId) pm.collectionVariables.set('orderId', orderId);",
-                  "  pm.test('pay_url has order_id', () => pm.expect(orderId).to.not.be.null);",
-                  "  pm.test('pay_url has amount', () => pm.expect(url.searchParams.get('amount')).to.not.be.null);",
+                  "}",
+                  "if (pm.response.code === 422) {",
+                  "  pm.test('Has errors', () => pm.expect(pm.response.json().errors).to.be.an('object'));",
                   "}"
                 ]
               }
@@ -682,7 +733,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["courses", "{{courseId}}", "buy"]
             },
-            "description": "Запись на курс. Возвращает { pay_url }. Из URL нужно взять order_id и amount.\n422 если курс начался или студент уже записан. orderId автоматически сохраняется."
+            "description": "Запись на курс. 200 { pay_url } — клиент парсит order_id и amount из URL.\n422 — курс уже начался или студент уже записан.\norderId автоматически сохраняется из pay_url."
           }
         }
       ]
@@ -703,8 +754,9 @@
                   "pm.test('Has data array', () => pm.expect(r.data).to.be.an('array'));",
                   "if (r.data.length > 0) {",
                   "  const o = r.data[0];",
+                  "  pm.test('Order has id', () => pm.expect(o.id).to.be.a('number'));",
                   "  pm.test('Order has payment_status', () => pm.expect(['pending','success','failed']).to.include(o.payment_status));",
-                  "  pm.test('Order has course', () => pm.expect(o.course).to.be.an('object'));",
+                  "  pm.test('Order has course object', () => pm.expect(o.course).to.be.an('object'));",
                   "  pm.collectionVariables.set('orderId', String(o.id));",
                   "}"
                 ]
@@ -722,7 +774,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["orders"]
             },
-            "description": "Мои заказы. Статусы: pending, success, failed. Первый orderId автоматически сохраняется."
+            "description": "Мои заказы. Статусы: pending | success | failed. Первый orderId автоматически сохраняется."
           }
         },
         {
@@ -736,6 +788,9 @@
                   "pm.test('Status 200 or 404 or 418', () => {",
                   "  pm.expect([200, 404, 418]).to.include(pm.response.code);",
                   "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Status success', () => pm.expect(pm.response.json().status).to.equal('success'));",
+                  "}",
                   "if (pm.response.code === 418) {",
                   "  pm.test('Was payed', () => pm.expect(pm.response.json().status).to.equal('was payed'));",
                   "}"
@@ -754,7 +809,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["orders", "{{orderId}}"]
             },
-            "description": "Отмена записи. Доступна только для статусов pending и failed.\n200 { status: 'success' } при успехе.\n418 { status: 'was payed' } если статус уже success."
+            "description": "Отмена записи на курс. Доступна только для статусов pending и failed.\n200 { status: 'success' } — запись удалена.\n418 { status: 'was payed' } — нельзя отменить, заказ уже оплачен.\n404 — заказ не найден или принадлежит другому пользователю."
           }
         }
       ]
@@ -770,7 +825,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json();",
+                  "pm.test('Has orderId', () => pm.expect(r.orderId).to.be.a('number'));",
+                  "pm.test('Status is success', () => pm.expect(r.status).to.equal('success'));"
                 ]
               }
             }
@@ -791,7 +849,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["payment-webhook"]
             },
-            "description": "Webhook платёжной системы. Авторизация не требуется.\nstatus: 'success' | 'failed'. Ответ всегда 204 (нет тела).\nОбновляет заказ pending → success/failed."
+            "description": "Webhook платёжной системы при успешной оплате. Авторизация не требуется.\n200 { orderId, status: 'success' } — обновляет заказ pending → success.\nОтправляется клиентом только если студент ввёл корректные реквизиты карты (8888 0000 0000 1111)."
           }
         },
         {
@@ -823,7 +881,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["payment-webhook"]
             },
-            "description": "Webhook с результатом 'failed'."
+            "description": "Webhook с результатом 'failed'. 204 No Content. Обновляет заказ pending → failed.\nОтправляется клиентом при отмене оплаты студентом."
           }
         },
         {
@@ -842,6 +900,7 @@
                   "  pm.test('Has course_number', () => pm.expect(r.course_number).to.be.a('string'));",
                   "  pm.test('Starts with EDUC25', () => pm.expect(r.course_number).to.match(/^EDUC25/));",
                   "  pm.test('Ends with 1', () => pm.expect(r.course_number).to.match(/1$/));",
+                  "  pm.test('Length is 12', () => pm.expect(r.course_number.length).to.equal(12));",
                   "}"
                 ]
               }
@@ -863,7 +922,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["create-sertificate"]
             },
-            "description": "Создание или получение сертификата для студента по курсу. Авторизация не требуется.\nТребует заказ со статусом 'success'. Возвращает { course_number: 'EDUC25XXXXX1' }.\n404 если нет оплаченного заказа."
+            "description": "Создание или получение сертификата для студента по курсу. Авторизация не требуется.\nТребует наличие заказа со статусом 'success' для указанной пары student_id + course_id.\n200 { course_number: 'EDUC25XXXXX1' } — формат: 12 символов, всегда оканчивается на 1.\n404 — нет оплаченного заказа."
           }
         },
         {
@@ -896,7 +955,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["check-sertificate"]
             },
-            "description": "Проверка сертификата. Авторизация не требуется.\nНомер заканчивается на '1' → { status: 'success' }\nНомер заканчивается на '2' → { status: 'failed' }"
+            "description": "Проверка сертификата. Авторизация не требуется.\nНомер, оканчивающийся на '1' → { status: 'success' }\nНомер, оканчивающийся не на '1' → { status: 'failed' }\n422 — поле sertikate_number не передано."
           }
         },
         {
@@ -929,7 +988,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["check-sertificate"]
             },
-            "description": "Проверка недействительного сертификата (оканчивается на '2')."
+            "description": "Проверка недействительного сертификата (номер оканчивается не на '1')."
           }
         }
       ]

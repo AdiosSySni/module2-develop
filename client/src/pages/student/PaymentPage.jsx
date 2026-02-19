@@ -4,6 +4,8 @@ import { sendWebhook } from '../../api/userClient'
 import StudentLayout from '../../components/StudentLayout'
 import FormField from '../../components/FormField'
 
+const VALID_CARD = '8888000000001111'
+
 export default function PaymentPage() {
   const { state } = useLocation()
   const navigate = useNavigate()
@@ -21,7 +23,7 @@ export default function PaymentPage() {
   if (!state?.orderId) return null
 
   const digits = cardNumber.replace(/\s/g, '')
-  const isValidCard = /^\d{16}$/.test(digits)
+  const isValidFormat = /^\d{16}$/.test(digits)
 
   const handleCardChange = (e) => {
     const raw = e.target.value.replace(/\D/g, '').slice(0, 16)
@@ -30,7 +32,9 @@ export default function PaymentPage() {
   }
 
   const handlePay = async () => {
-    if (!isValidCard) { setError('Введите корректный 16-значный номер карты'); return }
+    if (!isValidFormat) { setError('Введите корректный 16-значный номер карты'); return }
+    if (digits !== VALID_CARD) { setError('Неверный номер карты'); return }
+
     setLoading(true)
     try {
       await sendWebhook(state.orderId, 'success')
@@ -90,7 +94,7 @@ export default function PaymentPage() {
               type="button"
               className="btn btn-primary"
               onClick={handlePay}
-              disabled={loading || !isValidCard}
+              disabled={loading || !isValidFormat}
             >
               {loading ? 'Обработка...' : 'Оплатить'}
             </button>
