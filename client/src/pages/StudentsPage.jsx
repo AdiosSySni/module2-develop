@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getEnrollments, getCourses } from '../api/client'
+import { getOrders, getCourses } from '../api/client'
 import Layout from '../components/Layout'
 
 const STATUS_MAP = {
@@ -11,7 +11,7 @@ const STATUS_MAP = {
 
 export default function StudentsPage() {
   const navigate = useNavigate()
-  const [enrollments, setEnrollments] = useState([])
+  const [orders, setOrders] = useState([])
   const [courses, setCourses] = useState([])
   const [courseFilter, setCourseFilter] = useState('')
   const [loading, setLoading] = useState(true)
@@ -36,19 +36,19 @@ export default function StudentsPage() {
     loadAllCourses()
   }, [])
 
-  const loadEnrollments = useCallback(async () => {
+  const loadOrders = useCallback(async () => {
     setLoading(true)
     try {
-      const enrollmentsResponse = await getEnrollments(courseFilter)
-      setEnrollments(enrollmentsResponse.data.data || enrollmentsResponse.data)
+      const ordersResponse = await getOrders(courseFilter)
+      setOrders(ordersResponse.data.data || ordersResponse.data)
     } catch {
-      setEnrollments([])
+      setOrders([])
     } finally {
       setLoading(false)
     }
   }, [courseFilter])
 
-  useEffect(() => { loadEnrollments() }, [loadEnrollments])
+  useEffect(() => { loadOrders() }, [loadOrders])
 
   return (
     <Layout>
@@ -72,7 +72,7 @@ export default function StudentsPage() {
 
       {loading ? (
         <div className="loading">Загрузка...</div>
-      ) : enrollments.length === 0 ? (
+      ) : orders.length === 0 ? (
         <div className="empty-state">Записей не найдено.</div>
       ) : (
         <div className="table-wrapper">
@@ -88,26 +88,26 @@ export default function StudentsPage() {
               </tr>
             </thead>
             <tbody>
-              {enrollments.map((enrollment) => {
-                const status = STATUS_MAP[enrollment.payment_status] || {
-                  label: enrollment.payment_status,
+              {orders.map((order) => {
+                const status = STATUS_MAP[order.payment_status] || {
+                  label: order.payment_status,
                   cls: 'badge-secondary',
                 }
                 return (
-                  <tr key={enrollment.id}>
-                    <td>{enrollment.student?.email || enrollment.email}</td>
-                    <td>{enrollment.student?.name || enrollment.name || '—'}</td>
-                    <td>{enrollment.course?.title || enrollment.course_title || '—'}</td>
-                    <td>{enrollment.enrolled_at || enrollment.created_at || '—'}</td>
+                  <tr key={order.id}>
+                    <td>{order.student?.email || order.email}</td>
+                    <td>{order.student?.name || order.name || '—'}</td>
+                    <td>{order.course?.title || order.course_title || '—'}</td>
+                    <td>{order.enrolled_at || order.created_at || '—'}</td>
                     <td>
                       <span className={`badge ${status.cls}`}>{status.label}</span>
                     </td>
                     <td>
-                      {enrollment.payment_status === 'success' ? (
+                      {order.payment_status === 'success' ? (
                         <button
                           className="btn btn-sm btn-secondary"
                           onClick={() =>
-                            navigate(`/admin/students/${enrollment.student?.id || enrollment.student_id}/certificate`)
+                            navigate(`/admin/students/${order.student?.id || order.student_id}/certificate`)
                           }
                         >
                           🖨 Распечатать

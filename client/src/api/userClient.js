@@ -47,7 +47,7 @@ export const getOrders = () =>
   userClient.get('/orders')
 
 export const deleteOrder = (id) =>
-  userClient.delete(`/orders/${id}`)
+  userClient.get(`/orders/${id}`)
 
 // ─── Payment & Certificate ────────────────────────────────────────────────────
 export const sendWebhook = (orderId, status) =>

@@ -6,7 +6,7 @@ function formatDate(date) {
   return `${String(dateObject.getDate()).padStart(2, '0')}.${String(dateObject.getMonth() + 1).padStart(2, '0')}.${dateObject.getFullYear()}`
 }
 
-// GET /admin/enrollments?course_id=N
+// GET /admin/orders?course_id=N
 // Returns list of orders for admin panel with user info
 async function list(req, res, next) {
   try {

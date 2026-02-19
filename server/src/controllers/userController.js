@@ -257,6 +257,28 @@ async function createCertificate(req, res, next) {
   }
 }
 
+// ─── POST /check-sertificate — validate a certificate number ──────────────────
+// Body: { sertikate_number: string }
+// Returns: { status: "success" | "failed" }
+// Certificate numbers ending in "1" are valid; all others are invalid.
+async function checkCertificate(req, res, next) {
+  try {
+    const { sertikate_number } = req.body
+
+    if (!sertikate_number) {
+      return res.status(422).json({
+        message: 'Invalid fields',
+        errors: { sertikate_number: ['Обязательное поле'] },
+      })
+    }
+
+    const isValid = String(sertikate_number).endsWith('1')
+    res.json({ status: isValid ? 'success' : 'failed' })
+  } catch (err) {
+    next(err)
+  }
+}
+
 module.exports = {
   listCourses,
   getCourseWithLessons,
@@ -265,4 +287,5 @@ module.exports = {
   getOrders,
   cancelOrder,
   createCertificate,
+  checkCertificate,
 }

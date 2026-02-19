@@ -4,6 +4,6 @@ const { list } = require('../controllers/enrollmentsController')
 
 const router = Router()
 
-router.get('/enrollments', authenticate, list)
+router.get('/orders', authenticate, list)
 
 module.exports = router

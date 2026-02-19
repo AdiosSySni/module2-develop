@@ -29,7 +29,8 @@
                   "const r = pm.response.json();",
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "pm.test('Token present', () => pm.expect(r.token).to.be.a('string'));",
-                  "if (r.token) {",
+                  "pm.test('Role is admin', () => pm.expect(r.role).to.equal('admin'));",
+                  "if (r.token && r.role === 'admin') {",
                   "  pm.collectionVariables.set('adminToken', r.token);",
                   "}"
                 ]
@@ -38,18 +39,21 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"admin@edu.com\",\n  \"password\": \"course2025\"\n}",
               "options": { "raw": { "language": "json" } }
             },
             "url": {
-              "raw": "{{baseUrl}}/admin/login",
+              "raw": "{{baseUrl}}/auth",
               "host": ["{{baseUrl}}"],
-              "path": ["admin", "login"]
+              "path": ["auth"]
             },
-            "description": "Авторизация администратора. Возвращает JWT токен (24 ч). Токен автоматически сохраняется в переменную adminToken."
+            "description": "Единая точка авторизации. Возвращает { token, role: 'admin' | 'user' }.\nАдмин и студент авторизуются через один маршрут. Токен автоматически сохраняется в adminToken."
           }
         }
       ]
@@ -78,7 +82,10 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/admin/courses?page=1",
               "host": ["{{baseUrl}}"],
@@ -147,7 +154,10 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/admin/courses/{{courseId}}",
               "host": ["{{baseUrl}}"],
@@ -215,7 +225,10 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/admin/courses/{{courseId}}",
               "host": ["{{baseUrl}}"],
@@ -245,7 +258,10 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/admin/courses/{{courseId}}/lessons",
               "host": ["{{baseUrl}}"],
@@ -274,7 +290,8 @@
             "method": "POST",
             "header": [
               { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "Content-Type",  "value": "application/json" }
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
@@ -306,7 +323,10 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/admin/lessons/{{lessonId}}",
               "host": ["{{baseUrl}}"],
@@ -333,7 +353,8 @@
             "method": "PUT",
             "header": [
               { "key": "Authorization", "value": "Bearer {{adminToken}}" },
-              { "key": "Content-Type",  "value": "application/json" }
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "Accept",        "value": "application/json" }
             ],
             "body": {
               "mode": "raw",
@@ -364,7 +385,10 @@
           ],
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/admin/lessons/{{lessonId}}",
               "host": ["{{baseUrl}}"],
@@ -379,7 +403,7 @@
       "name": "Admin — Students & Orders",
       "item": [
         {
-          "name": "Get Enrollments (all)",
+          "name": "Get Orders (all)",
           "event": [
             {
               "listen": "test",
@@ -399,17 +423,20 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
-              "raw": "{{baseUrl}}/admin/enrollments",
+              "raw": "{{baseUrl}}/admin/orders",
               "host": ["{{baseUrl}}"],
-              "path": ["admin", "enrollments"]
+              "path": ["admin", "orders"]
             },
-            "description": "Все записи студентов. Первый studentId и orderId автоматически сохраняются."
+            "description": "Все заказы студентов. Первый studentId и orderId автоматически сохраняются."
           }
         },
         {
-          "name": "Get Enrollments (by course)",
+          "name": "Get Orders (by course)",
           "event": [
             {
               "listen": "test",
@@ -424,14 +451,17 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
-              "raw": "{{baseUrl}}/admin/enrollments?course_id={{courseId}}",
+              "raw": "{{baseUrl}}/admin/orders?course_id={{courseId}}",
               "host": ["{{baseUrl}}"],
-              "path": ["admin", "enrollments"],
+              "path": ["admin", "orders"],
               "query": [{ "key": "course_id", "value": "{{courseId}}" }]
             },
-            "description": "Записи студентов с фильтром по курсу."
+            "description": "Заказы студентов с фильтром по курсу."
           }
         },
         {
@@ -456,7 +486,10 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/admin/students/{{studentId}}/certificate",
               "host": ["{{baseUrl}}"],
@@ -490,7 +523,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"newstudent@example.com\",\n  \"password\": \"Test#123\"\n}",
@@ -515,7 +551,8 @@
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
                   "const r = pm.response.json();",
                   "pm.test('Token present', () => pm.expect(r.token).to.be.a('string'));",
-                  "if (r.token) {",
+                  "pm.test('Role is user', () => pm.expect(r.role).to.equal('user'));",
+                  "if (r.token && r.role === 'user') {",
                   "  pm.collectionVariables.set('userToken', r.token);",
                   "}"
                 ]
@@ -524,7 +561,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"ivan@student.com\",\n  \"password\": \"Test#123\"\n}",
@@ -535,7 +575,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["auth"]
             },
-            "description": "Авторизация пользователя. Возвращает JWT токен (24 ч). Токен автоматически сохраняется в userToken."
+            "description": "Авторизация пользователя через единый маршрут /auth. Возвращает { token, role: 'user' }. Токен автоматически сохраняется в userToken."
           }
         }
       ]
@@ -562,7 +602,10 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/courses?page=1",
               "host": ["{{baseUrl}}"],
@@ -592,7 +635,10 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}",
               "host": ["{{baseUrl}}"],
@@ -627,7 +673,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/courses/{{courseId}}/buy",
               "host": ["{{baseUrl}}"],
@@ -664,7 +713,10 @@
           ],
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/orders",
               "host": ["{{baseUrl}}"],
@@ -692,14 +744,17 @@
             }
           ],
           "request": {
-            "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{userToken}}" },
+              { "key": "Accept",        "value": "application/json" }
+            ],
             "url": {
               "raw": "{{baseUrl}}/orders/{{orderId}}",
               "host": ["{{baseUrl}}"],
               "path": ["orders", "{{orderId}}"]
             },
-            "description": "Отмена записи. 200 { status: 'success' } при успехе.\n418 { status: 'was payed' } если статус уже success."
+            "description": "Отмена записи. Доступна только для статусов pending и failed.\n200 { status: 'success' } при успехе.\n418 { status: 'was payed' } если статус уже success."
           }
         }
       ]
@@ -722,7 +777,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"order_id\": {{orderId}},\n  \"status\": \"success\"\n}",
@@ -751,7 +809,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"order_id\": {{orderId}},\n  \"status\": \"failed\"\n}",
@@ -763,6 +824,46 @@
               "path": ["payment-webhook"]
             },
             "description": "Webhook с результатом 'failed'."
+          }
+        },
+        {
+          "name": "Create Certificate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 or 404 or 422', () => {",
+                  "  pm.expect([200, 404, 422]).to.include(pm.response.code);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  const r = pm.response.json();",
+                  "  pm.test('Has course_number', () => pm.expect(r.course_number).to.be.a('string'));",
+                  "  pm.test('Starts with EDUC25', () => pm.expect(r.course_number).to.match(/^EDUC25/));",
+                  "  pm.test('Ends with 1', () => pm.expect(r.course_number).to.match(/1$/));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"student_id\": {{studentId}},\n  \"course_id\": {{courseId}}\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/create-sertificate",
+              "host": ["{{baseUrl}}"],
+              "path": ["create-sertificate"]
+            },
+            "description": "Создание или получение сертификата для студента по курсу. Авторизация не требуется.\nТребует заказ со статусом 'success'. Возвращает { course_number: 'EDUC25XXXXX1' }.\n404 если нет оплаченного заказа."
           }
         },
         {
@@ -781,7 +882,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sertikate_number\": \"EDUC25000011\"\n}",
@@ -811,7 +915,10 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Accept",       "value": "application/json" }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"sertikate_number\": \"EDUC25000012\"\n}",

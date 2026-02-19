@@ -70,9 +70,9 @@ export const updateLesson = (id, data) =>
 export const deleteLesson = (id) =>
   client.delete(`/admin/lessons/${id}`)
 
-// ─── Enrollments / Students ───────────────────────────────────────────────────
-export const getEnrollments = (courseId = '') =>
-  client.get('/admin/enrollments', { params: courseId ? { course_id: courseId } : {} })
+// ─── Orders / Students ────────────────────────────────────────────────────────
+export const getOrders = (courseId = '') =>
+  client.get('/admin/orders', { params: courseId ? { course_id: courseId } : {} })
 
 export const getStudentCertificate = (studentId) =>
   client.get(`/admin/students/${studentId}/certificate`)

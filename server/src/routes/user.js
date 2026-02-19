@@ -8,6 +8,7 @@ const {
   getOrders,
   cancelOrder,
   createCertificate,
+  checkCertificate,
 } = require('../controllers/userController')
 
 const router = Router()
@@ -19,12 +20,15 @@ router.post('/courses/:id/buy', authenticateUser, buyCourse)
 
 // ─── Orders (authenticated) ───────────────────────────────────────────────────
 router.get('/orders', authenticateUser, getOrders)
-router.delete('/orders/:id', authenticateUser, cancelOrder)
+router.get('/orders/:id', authenticateUser, cancelOrder)
 
 // ─── Payment webhook (no auth — called by payment system) ────────────────────
 router.post('/payment-webhook', paymentWebhook)
 
 // ─── Certificate creation (public) ────────────────────────────────────────────
 router.post('/create-sertificate', createCertificate)
+
+// ─── Certificate validation (public) ──────────────────────────────────────────
+router.post('/check-sertificate', checkCertificate)
 
 module.exports = router
