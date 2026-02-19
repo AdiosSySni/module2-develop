@@ -1,16 +1,14 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useStudentAuth } from '../../contexts/StudentAuthContext'
-import FormField from '../../components/FormField'
+import { useAuth } from '../contexts/AuthContext'
+import { useStudentAuth } from '../contexts/StudentAuthContext'
+import { unifiedLogin } from '../api/client'
+import FormField from '../components/FormField'
 
-export default function StudentLoginPage() {
-  const { login, isAuth } = useStudentAuth()
+export default function UnifiedLoginPage() {
+  const { loginWithToken: setAdminToken } = useAuth()
+  const { loginWithToken: setStudentToken } = useStudentAuth()
   const navigate = useNavigate()
-
-  if (isAuth) {
-    navigate('/student/courses', { replace: true })
-    return null
-  }
 
   const [form, setForm] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState({})
@@ -36,8 +34,15 @@ export default function StudentLoginPage() {
     setLoading(true)
     setErrors({})
     try {
-      await login(form.email, form.password)
-      navigate('/student/courses', { replace: true })
+      const res = await unifiedLogin({ email: form.email, password: form.password })
+      const { token, role } = res.data
+      if (role === 'admin') {
+        setAdminToken(token)
+        navigate('/admin/courses', { replace: true })
+      } else {
+        setStudentToken(token)
+        navigate('/student/courses', { replace: true })
+      }
     } catch (err) {
       const data = err.response?.data
       if (err.response?.status === 422 && data?.errors) {
@@ -58,7 +63,7 @@ export default function StudentLoginPage() {
         <div className="login-header">
           <span className="login-logo">🎓</span>
           <h1 className="login-title">EduCourse</h1>
-          <p className="login-subtitle">Личный кабинет студента</p>
+          <p className="login-subtitle">Войдите в аккаунт</p>
         </div>
 
         <form onSubmit={submit} noValidate>
@@ -69,7 +74,7 @@ export default function StudentLoginPage() {
               value={form.email}
               onChange={handleChange}
               className={`input ${errors.email ? 'input-error' : ''}`}
-              placeholder="student@example.com"
+              placeholder="user@example.com"
               autoComplete="email"
             />
           </FormField>
@@ -93,7 +98,7 @@ export default function StudentLoginPage() {
 
         <p style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: 'var(--text-muted)' }}>
           Нет аккаунта?{' '}
-          <Link to="/student/register">Зарегистрироваться</Link>
+          <Link to="/register">Зарегистрироваться</Link>
         </p>
       </div>
     </div>

@@ -107,7 +107,7 @@ export default function StudentsPage() {
                         <button
                           className="btn btn-sm btn-secondary"
                           onClick={() =>
-                            navigate(`/students/${enrollment.student?.id || enrollment.student_id}/certificate`)
+                            navigate(`/admin/students/${enrollment.student?.id || enrollment.student_id}/certificate`)
                           }
                         >
                           🖨 Распечатать

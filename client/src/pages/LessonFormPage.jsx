@@ -30,7 +30,7 @@ export default function LessonFormPage() {
           duration: lessonData.duration || '',
         })
       })
-      .catch(() => navigate(`/courses/${courseId}`))
+      .catch(() => navigate(`/admin/courses/${courseId}`))
       .finally(() => setFetching(false))
   }, [lessonId, isEdit, courseId, navigate])
 
@@ -71,7 +71,7 @@ export default function LessonFormPage() {
       } else {
         await createLesson(courseId, payload)
       }
-      navigate(`/courses/${courseId}`)
+      navigate(`/admin/courses/${courseId}`)
     } catch (err) {
       if (err.response?.status === 422) {
         const responseData = err.response.data
@@ -97,7 +97,7 @@ export default function LessonFormPage() {
     <Layout>
       <div className="page-header">
         <h1 className="page-title">{isEdit ? 'Редактировать урок' : 'Добавить урок'}</h1>
-        <button className="btn btn-secondary" onClick={() => navigate(`/courses/${courseId}`)}>
+        <button className="btn btn-secondary" onClick={() => navigate(`/admin/courses/${courseId}`)}>
           ← Назад к курсу
         </button>
       </div>
@@ -156,7 +156,7 @@ export default function LessonFormPage() {
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => navigate(`/courses/${courseId}`)}
+              onClick={() => navigate(`/admin/courses/${courseId}`)}
             >
               Отмена
             </button>

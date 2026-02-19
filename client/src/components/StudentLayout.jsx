@@ -7,7 +7,7 @@ export default function StudentLayout({ children }) {
 
   const handleLogout = () => {
     logout()
-    navigate('/student/login')
+    navigate('/login')
   }
 
   return (

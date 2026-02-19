@@ -41,7 +41,7 @@ export default function CourseFormPage() {
         })
         setExistingCover(courseData.cover_url || null)
       })
-      .catch(() => navigate('/courses'))
+      .catch(() => navigate('/admin/courses'))
       .finally(() => setFetching(false))
   }, [id, isEdit, navigate])
 
@@ -107,7 +107,7 @@ export default function CourseFormPage() {
       } else {
         await createCourse(formData)
       }
-      navigate('/courses')
+      navigate('/admin/courses')
     } catch (err) {
       if (err.response?.status === 422) {
         applyServerErrors(err.response.data)

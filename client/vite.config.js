@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
-  base: '/course-admin/',
+  base: '/edu-courses/',
   server: {
     proxy: {
       '/school-api': {

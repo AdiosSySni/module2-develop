@@ -46,7 +46,7 @@ export default function CoursesPage() {
 		<Layout>
 			<div className='page-header'>
 				<h1 className='page-title'>Курсы</h1>
-				<Link to='/courses/create' className='btn btn-primary'>
+				<Link to='/admin/courses/create' className='btn btn-primary'>
 					+ Создать курс
 				</Link>
 			</div>
@@ -58,7 +58,7 @@ export default function CoursesPage() {
 			) : courses.length === 0 ? (
 				<div className='empty-state'>
 					<p>Курсы не найдены.</p>
-					<Link to='/courses/create' className='btn btn-primary'>
+					<Link to='/admin/courses/create' className='btn btn-primary'>
 						Создать первый курс
 					</Link>
 				</div>
@@ -94,7 +94,7 @@ export default function CoursesPage() {
 											)}
 										</td>
 										<td>
-											<Link to={`/courses/${course.id}`} className='table-link'>
+											<Link to={`/admin/courses/${course.id}`} className='table-link'>
 												{course.title}
 											</Link>
 										</td>
@@ -106,12 +106,12 @@ export default function CoursesPage() {
 											<div className='action-btns'>
 												<button
 													className='btn btn-sm btn-secondary'
-													onClick={() => navigate(`/courses/${course.id}`)}>
+													onClick={() => navigate(`/admin/courses/${course.id}`)}>
 													Просмотр
 												</button>
 												<button
 													className='btn btn-sm btn-secondary'
-													onClick={() => navigate(`/courses/${course.id}/edit`)}>
+													onClick={() => navigate(`/admin/courses/${course.id}/edit`)}>
 													Изменить
 												</button>
 												<button

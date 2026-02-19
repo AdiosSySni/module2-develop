@@ -116,4 +116,48 @@ async function userLogin(req, res, next) {
   }
 }
 
-module.exports = { login, register, userLogin }
+// ─── Unified login ────────────────────────────────────────────────────────────
+// POST /auth — tries admin first, then user; returns { token, role: 'admin'|'user' }
+async function unifiedLogin(req, res, next) {
+  try {
+    const { email, password } = req.body
+    const errors = {}
+
+    if (!email) errors.email = ['Email обязателен']
+    if (!password) errors.password = ['Пароль обязателен']
+    if (Object.keys(errors).length) {
+      return res.status(422).json({ message: 'Ошибка валидации', errors })
+    }
+
+    // Try admin first
+    const admin = await prisma.admin.findUnique({ where: { email } })
+    if (admin && (await bcrypt.compare(password, admin.password))) {
+      const token = jwt.sign(
+        { id: admin.id, email: admin.email },
+        process.env.JWT_SECRET,
+        { expiresIn: '24h' }
+      )
+      return res.json({ token, role: 'admin' })
+    }
+
+    // Try user
+    const user = await prisma.user.findUnique({ where: { email } })
+    if (user && (await bcrypt.compare(password, user.password))) {
+      const token = jwt.sign(
+        { id: user.id, email: user.email },
+        process.env.JWT_SECRET,
+        { expiresIn: '24h' }
+      )
+      return res.json({ token, role: 'user' })
+    }
+
+    return res.status(422).json({
+      message: 'Ошибка валидации',
+      errors: { email: ['Неверный email или пароль'] },
+    })
+  } catch (err) {
+    next(err)
+  }
+}
+
+module.exports = { login, register, userLogin, unifiedLogin }

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { userRegister } from '../../api/userClient'
-import { useStudentAuth } from '../../contexts/StudentAuthContext'
-import FormField from '../../components/FormField'
+import { userRegister } from '../api/userClient'
+import { useStudentAuth } from '../contexts/StudentAuthContext'
+import FormField from '../components/FormField'
 
-export default function RegisterPage() {
+export default function UnifiedRegisterPage() {
   const { login } = useStudentAuth()
   const navigate = useNavigate()
 
@@ -55,7 +55,7 @@ export default function RegisterPage() {
         <div className="login-header">
           <span className="login-logo">🎓</span>
           <h1 className="login-title">EduCourse</h1>
-          <p className="login-subtitle">Создать аккаунт студента</p>
+          <p className="login-subtitle">Создать аккаунт</p>
         </div>
 
         <form onSubmit={submit} noValidate>
@@ -66,7 +66,7 @@ export default function RegisterPage() {
               value={form.email}
               onChange={handleChange}
               className={`input ${errors.email ? 'input-error' : ''}`}
-              placeholder="student@example.com"
+              placeholder="user@example.com"
               autoComplete="email"
             />
           </FormField>
@@ -93,7 +93,7 @@ export default function RegisterPage() {
 
         <p style={{ textAlign: 'center', marginTop: 16, fontSize: 13, color: 'var(--text-muted)' }}>
           Уже есть аккаунт?{' '}
-          <Link to="/student/login">Войти</Link>
+          <Link to="/login">Войти</Link>
         </p>
       </div>
     </div>

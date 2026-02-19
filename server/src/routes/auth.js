@@ -1,13 +1,12 @@
 const { Router } = require('express')
-const { login, register, userLogin } = require('../controllers/authController')
+const { register, unifiedLogin } = require('../controllers/authController')
 
 const router = Router()
 
-// ─── Admin auth ───────────────────────────────────────────────────────────────
-router.post('/admin/login', login)
+// ─── Unified auth ─────────────────────────────────────────────────────────────
+router.post('/auth', unifiedLogin)
 
-// ─── User auth ────────────────────────────────────────────────────────────────
+// ─── User registration ────────────────────────────────────────────────────────
 router.post('/registr', register)
-router.post('/auth', userLogin)
 
 module.exports = router

@@ -18,7 +18,7 @@ export default function CourseDetailPage() {
       setCourse(courseResponse.data)
       setLessons(lessonsResponse.data.data || lessonsResponse.data)
     } catch {
-      navigate('/courses')
+      navigate('/admin/courses')
     } finally {
       setLoading(false)
     }
@@ -46,10 +46,10 @@ export default function CourseDetailPage() {
       <div className="page-header">
         <h1 className="page-title">{course.title}</h1>
         <div className="header-actions">
-          <button className="btn btn-secondary" onClick={() => navigate('/courses')}>
+          <button className="btn btn-secondary" onClick={() => navigate('/admin/courses')}>
             ← Назад
           </button>
-          <button className="btn btn-secondary" onClick={() => navigate(`/courses/${id}/edit`)}>
+          <button className="btn btn-secondary" onClick={() => navigate(`/admin/courses/${id}/edit`)}>
             Редактировать
           </button>
         </div>
@@ -93,7 +93,7 @@ export default function CourseDetailPage() {
           <span className="badge">{lessons.length} / 5</span>
         </h2>
         {lessons.length < 5 && (
-          <Link to={`/courses/${id}/lessons/create`} className="btn btn-primary">
+          <Link to={`/admin/courses/${id}/lessons/create`} className="btn btn-primary">
             + Добавить урок
           </Link>
         )}
@@ -102,7 +102,7 @@ export default function CourseDetailPage() {
       {lessons.length === 0 ? (
         <div className="empty-state">
           <p>Уроков ещё нет.</p>
-          <Link to={`/courses/${id}/lessons/create`} className="btn btn-primary">
+          <Link to={`/admin/courses/${id}/lessons/create`} className="btn btn-primary">
             Добавить первый урок
           </Link>
         </div>
@@ -131,7 +131,7 @@ export default function CourseDetailPage() {
               <div className="lesson-actions">
                 <button
                   className="btn btn-sm btn-secondary"
-                  onClick={() => navigate(`/courses/${id}/lessons/${lesson.id}/edit`)}
+                  onClick={() => navigate(`/admin/courses/${id}/lessons/${lesson.id}/edit`)}
                 >
                   Изменить
                 </button>

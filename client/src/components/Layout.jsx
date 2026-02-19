@@ -19,11 +19,11 @@ export default function Layout({ children }) {
         </div>
 
         <nav className="sidebar-nav">
-          <NavLink to="/courses" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <NavLink to="/admin/courses" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
             <span className="nav-icon">📚</span>
             Курсы
           </NavLink>
-          <NavLink to="/students" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <NavLink to="/admin/students" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
             <span className="nav-icon">👥</span>
             Студенты и записи
           </NavLink>

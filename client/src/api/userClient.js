@@ -17,7 +17,7 @@ userClient.interceptors.response.use(
   (error) => {
     if (error.response?.status === 403) {
       localStorage.removeItem('user_token')
-      window.location.href = '/course-admin/student/login'
+      window.location.href = '/edu-courses/login'
     }
     return Promise.reject(error)
   }

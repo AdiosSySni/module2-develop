@@ -9,8 +9,8 @@ A course management platform with two distinct parts:
 - **`client/`** — React + Vite admin SPA (no TypeScript)
 
 There are two separate user roles:
-- **Admin** — manages courses, lessons, and views enrollments via the SPA at `/course-admin/`
-- **User/Student** — registers, browses courses, buys them, and checks certificates via the REST API
+- **Admin** — manages courses, lessons, and views enrollments via the SPA at `/edu-courses/admin/`
+- **User/Student** — registers, browses courses, buys them via the SPA at `/edu-courses/student/`
 
 ---
 
@@ -47,7 +47,7 @@ cd server && npm run db:push && npm run db:seed
 
 ### Route mounting in `app.js`
 ```
-/school-api              → authRouter   (admin/login, /registr, /auth)
+/school-api              → authRouter   (/auth unified login, /registr)
 /school-api/admin        → coursesRouter, lessonsRouter, enrollmentsRouter, studentsRouter
 /school-api              → userRouter   (user REST API)
 /school-api/uploads      → static file serving from server/uploads/
@@ -63,7 +63,7 @@ Both return `403 { message: 'Forbidden for you' }` on failure.
 ### Controllers
 | File | Purpose |
 |------|---------|
-| `authController.js` | `login` (admin), `register` (user), `userLogin` (user) |
+| `authController.js` | `unifiedLogin` (tries admin→user, returns `{ token, role }`), `register` (user) |
 | `coursesController.js` | Admin CRUD for courses |
 | `lessonsController.js` | Admin CRUD for lessons; deletion blocked if any `OrderPay` exists for the course |
 | `enrollmentsController.js` | Admin list of enrollments (uses `orderPay` model, returns `student`-keyed response for client compat) |
@@ -99,7 +99,7 @@ All require `Authorization: Bearer <userToken>` except webhook and check-certifi
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/school-api/registr` | Register (password: min 3 chars, uppercase, lowercase, digit, one of `_#!%`) |
-| POST | `/school-api/auth` | Login → `{ token }` |
+| POST | `/school-api/auth` | Unified login → `{ token, role: 'admin'|'user' }` |
 | GET | `/school-api/courses` | Paginated list → `{ data, pagination: { total, current, per_page } }` |
 | GET | `/school-api/courses/:id` | Course detail with lessons |
 | POST | `/school-api/courses/:id/buy` | Enroll → `{ pay_url }` (blocked if course already started) |
@@ -112,22 +112,29 @@ All require `Authorization: Bearer <userToken>` except webhook and check-certifi
 
 ## Client Architecture
 
-React SPA served at base path `/course-admin/`. Admin-only — no student-facing UI.
+React SPA served at base path `/edu-courses/`. Two sections: admin (`/admin/*`) and student (`/student/*`).
 
-- **`src/api/client.js`** — Axios instance pointing to `VITE_API_BASE` (`http://localhost:8000/school-api`). Attaches `admin_token` from `localStorage`. On 403 response, clears token and redirects to `/course-admin/login`.
-- **`src/contexts/AuthContext.jsx`** — Provides `isAuth` + `logout` to the app
-- **`src/App.jsx`** — Route definitions; all non-login routes wrapped in `<PrivateRoute>`
+- **`src/api/client.js`** — Axios instance for admin. Attaches `admin_token`. On 403 → redirects to `/edu-courses/login`.
+- **`src/api/userClient.js`** — Axios instance for students. Attaches `user_token`. On 403 → redirects to `/edu-courses/login`.
+- **`src/contexts/AuthContext.jsx`** — Admin auth: `isAuth`, `loginWithToken`, `logout`
+- **`src/contexts/StudentAuthContext.jsx`** — Student auth: `isAuth`, `loginWithToken`, `logout`. Both providers are mounted at root level in `main.jsx`.
+- **`src/App.jsx`** — Route definitions. Public: `/login`, `/register`. Admin: `/admin/*`. Student: `/student/*`.
 
 ### Pages
 | Page | Route | Purpose |
 |------|-------|---------|
-| `LoginPage` | `/login` | Admin login |
-| `CoursesPage` | `/courses` | Paginated course list |
-| `CourseFormPage` | `/courses/create`, `/courses/:id/edit` | Create/edit course (multipart form) |
-| `CourseDetailPage` | `/courses/:id` | Course info + lesson list |
-| `LessonFormPage` | `/courses/:id/lessons/create`, `…/:lessonId/edit` | Create/edit lesson |
-| `StudentsPage` | `/students` | Enrollment list with course filter |
-| `CertificatePage` | `/students/:studentId/certificate` | Print certificate |
+| `UnifiedLoginPage` | `/login` | Single login form for admin + student (role returned by server) |
+| `UnifiedRegisterPage` | `/register` | Student registration |
+| `CoursesPage` | `/admin/courses` | Paginated course list |
+| `CourseFormPage` | `/admin/courses/create`, `/admin/courses/:id/edit` | Create/edit course |
+| `CourseDetailPage` | `/admin/courses/:id` | Course info + lesson list |
+| `LessonFormPage` | `/admin/courses/:id/lessons/create`, `…/:lessonId/edit` | Create/edit lesson |
+| `StudentsPage` | `/admin/students` | Enrollment list with course filter |
+| `CertificatePage` | `/admin/students/:studentId/certificate` | Print certificate |
+| `StudentCoursesPage` | `/student/courses` | Student course catalog |
+| `StudentCourseDetailPage` | `/student/courses/:id` | Course detail + buy button |
+| `PaymentPage` | `/student/payment` | Card payment simulation |
+| `CabinetPage` | `/student/cabinet` | Student's orders |
 
 ### Client proxy
 Vite dev server proxies `/school-api/*` → `localhost:8000` so no CORS issues in development.

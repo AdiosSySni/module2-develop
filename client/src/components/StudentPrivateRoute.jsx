@@ -3,5 +3,5 @@ import { useStudentAuth } from '../contexts/StudentAuthContext'
 
 export default function StudentPrivateRoute({ children }) {
   const { isAuth } = useStudentAuth()
-  return isAuth ? children : <Navigate to="/student/login" replace />
+  return isAuth ? children : <Navigate to="/login" replace />
 }

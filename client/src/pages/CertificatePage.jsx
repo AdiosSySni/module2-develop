@@ -21,7 +21,7 @@ export default function CertificatePage() {
   if (error) return (
     <Layout>
       <div className="alert alert-error">{error}</div>
-      <button className="btn btn-secondary" onClick={() => navigate('/students')}>← Назад</button>
+      <button className="btn btn-secondary" onClick={() => navigate('/admin/students')}>← Назад</button>
     </Layout>
   )
 
@@ -30,7 +30,7 @@ export default function CertificatePage() {
       <div className="page-header no-print">
         <h1 className="page-title">Сертификат студента</h1>
         <div className="header-actions">
-          <button className="btn btn-secondary" onClick={() => navigate('/students')}>
+          <button className="btn btn-secondary" onClick={() => navigate('/admin/students')}>
             ← Назад
           </button>
           <button className="btn btn-primary" onClick={() => window.print()}>

@@ -14,13 +14,18 @@ export function AuthProvider({ children }) {
     return loginResponse.data
   }, [])
 
+  const loginWithToken = useCallback((authToken) => {
+    localStorage.setItem('admin_token', authToken)
+    setToken(authToken)
+  }, [])
+
   const logout = useCallback(() => {
     localStorage.removeItem('admin_token')
     setToken(null)
   }, [])
 
   return (
-    <AuthContext.Provider value={{ token, isAuth: !!token, login, logout }}>
+    <AuthContext.Provider value={{ token, isAuth: !!token, login, loginWithToken, logout }}>
       {children}
     </AuthContext.Provider>
   )

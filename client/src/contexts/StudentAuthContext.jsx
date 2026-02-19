@@ -13,13 +13,18 @@ export function StudentAuthProvider({ children }) {
     setToken(authToken)
   }, [])
 
+  const loginWithToken = useCallback((authToken) => {
+    localStorage.setItem('user_token', authToken)
+    setToken(authToken)
+  }, [])
+
   const logout = useCallback(() => {
     localStorage.removeItem('user_token')
     setToken(null)
   }, [])
 
   return (
-    <StudentAuthContext.Provider value={{ token, isAuth: !!token, login, logout }}>
+    <StudentAuthContext.Provider value={{ token, isAuth: !!token, login, loginWithToken, logout }}>
       {children}
     </StudentAuthContext.Provider>
   )

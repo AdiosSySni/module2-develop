@@ -17,7 +17,7 @@ client.interceptors.response.use(
   (error) => {
     if (error.response?.status === 403) {
       localStorage.removeItem('admin_token')
-      window.location.href = '/course-admin/login'
+      window.location.href = '/edu-courses/login'
     }
     return Promise.reject(error)
   }
@@ -27,7 +27,10 @@ export default client
 
 // ─── Auth ────────────────────────────────────────────────────────────────────
 export const adminLogin = (data) =>
-  client.post('/admin/login', data)
+  client.post('/auth', data)
+
+export const unifiedLogin = (data) =>
+  client.post('/auth', data)
 
 // ─── Courses ─────────────────────────────────────────────────────────────────
 export const getCourses = (page = 1) =>
