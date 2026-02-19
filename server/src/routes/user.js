@@ -7,7 +7,7 @@ const {
   paymentWebhook,
   getOrders,
   cancelOrder,
-  checkCertificate,
+  createCertificate,
 } = require('../controllers/userController')
 
 const router = Router()
@@ -24,7 +24,7 @@ router.delete('/orders/:id', authenticateUser, cancelOrder)
 // ─── Payment webhook (no auth — called by payment system) ────────────────────
 router.post('/payment-webhook', paymentWebhook)
 
-// ─── Certificate verification (public) ───────────────────────────────────────
-router.post('/check-sertificate', checkCertificate)
+// ─── Certificate creation (public) ────────────────────────────────────────────
+router.post('/create-sertificate', createCertificate)
 
 module.exports = router

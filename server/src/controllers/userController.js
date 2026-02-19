@@ -205,33 +205,53 @@ async function cancelOrder(req, res, next) {
   }
 }
 
-// ─── POST /check-sertificate — verify a certificate number ───────────────────
-// Body: { sertikate_number: string }
-// Certificate number ending in "1" = valid, "2" = invalid
-async function checkCertificate(req, res, next) {
+// ─── POST /create-sertificate — generate or retrieve a certificate ────────────
+// Body: { student_id: number, course_id: number }
+// Returns: { course_number: string }
+function generateCertificateNumber() {
+  const prefix = 'EDUC25'
+  const digits = String(Math.floor(Math.random() * 100000)).padStart(5, '0')
+  return `${prefix}${digits}1`
+}
+
+async function createCertificate(req, res, next) {
   try {
-    const { sertikate_number: certificateNumber } = req.body
+    const { student_id, course_id } = req.body
 
-    if (!certificateNumber) {
-      return res.status(422).json({ message: 'Invalid fields', errors: { sertikate_number: ['Обязательное поле'] } })
+    if (!student_id || !course_id) {
+      return res.status(422).json({
+        message: 'Invalid fields',
+        errors: {
+          ...(!student_id ? { student_id: ['Обязательное поле'] } : {}),
+          ...(!course_id ? { course_id: ['Обязательное поле'] } : {}),
+        },
+      })
     }
 
-    const lastDigit = String(certificateNumber).slice(-1)
-
-    if (lastDigit === '1') {
-      return res.json({ status: 'success' })
-    }
-
-    if (lastDigit === '2') {
-      return res.json({ status: 'failed' })
-    }
-
-    // Fallback: look up in database
-    const certificate = await prisma.certificate.findUnique({
-      where: { certificateNumber: String(certificateNumber) },
+    const order = await prisma.orderPay.findFirst({
+      where: {
+        userId: parseInt(student_id),
+        courseId: parseInt(course_id),
+        paymentStatus: 'success',
+      },
+      include: { certificate: true },
     })
 
-    res.json({ status: certificate ? 'success' : 'failed' })
+    if (!order) {
+      return res.status(404).json({ message: 'Оплаченный заказ не найден' })
+    }
+
+    let certificate = order.certificate
+    if (!certificate) {
+      certificate = await prisma.certificate.create({
+        data: {
+          orderId: order.id,
+          certificateNumber: generateCertificateNumber(),
+        },
+      })
+    }
+
+    res.json({ course_number: certificate.certificateNumber })
   } catch (err) {
     next(err)
   }
@@ -244,5 +264,5 @@ module.exports = {
   paymentWebhook,
   getOrders,
   cancelOrder,
-  checkCertificate,
+  createCertificate,
 }
